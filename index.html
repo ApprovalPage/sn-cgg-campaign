@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Space Needle + CGG — 2026 Campaign</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Inter',-apple-system,sans-serif;background:#09090F;color:#fff;min-height:100vh}
+::-webkit-scrollbar{width:5px}
+::-webkit-scrollbar-track{background:#0E0E18}
+::-webkit-scrollbar-thumb{background:#2D2D4A;border-radius:3px}
+.fade{animation:fadeIn .2s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+.live-dot{width:6px;height:6px;border-radius:50%;background:#4ADE80;display:inline-block;box-shadow:0 0 6px #4ADE80;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:100;display:flex;align-items:center;justify-content:center;padding:20px;cursor:pointer}
+.editable{border-bottom:1px dashed #3B3B5A;cursor:text;outline:none;min-width:20px;display:inline-block}
+.editable:focus{border-bottom:1px solid #6C3FC5;background:#1A1A2A;border-radius:3px;padding:0 3px}
+.thumb{width:52px;height:40px;border-radius:5px;overflow:hidden;cursor:pointer;border:1px solid #2D2D4A;flex-shrink:0;background:#111120;display:flex;align-items:center;justify-content:center;font-size:15px;position:relative}
+.thumb img{width:100%;height:100%;object-fit:cover}
+.modal{background:#0E0E18;border:1px solid #2D2D4A;border-radius:14px;width:100%;max-width:560px;cursor:default;overflow:hidden}
+</style>
+</head>
+<body>
+<script>
+// ─── CLIENT MODE DETECTION ─────────────────────────────────────────────────
+// If URL contains ?view=client the page opens in client mode automatically
+const IS_CLIENT_EXPORT = location.search.includes('client') || document.title.includes('CLIENT');
+
+// ─── DATA ──────────────────────────────────────────────────────────────────
+const INITIATIVES_SRC = [
+  {id:"combo",label:"Combo",emoji:"🎟️",color:"#6C3FC5",tagline:"So Much Wonder. One Ticket.",flight:"Feb – Oct 2026",isClientDriven:false,phases:[
+    {name:"Spring",period:"Feb – April",deliverables:[
+      {type:"Display",channels:"Expedia, ST, Cruiseline, StackAdapt",assets:"4–6",notes:"Cruise-specific, retargeting, Spring Break lean"},
+      {type:"Native Marquee",channels:"Expedia",assets:"2–3",notes:""},
+      {type:"Audio (:15/:30)",channels:"Spotify",assets:"2",notes:""},
+      {type:"Video (:15/:30)",channels:"MNTN, Silverpush, StackAdapt",assets:"2",notes:"Could include influencer"},
+      {type:"Social Video",channels:"Social, Silverpush",assets:"4–7",notes:"2 can be existing influencer"},
+      {type:"High Impact Display",channels:"StackAdapt",assets:"1",notes:""},
+      {type:"Print (Strip Ad)",channels:"Seattle Times",assets:"2",notes:""},
+      {type:"Other Social",channels:"Social",assets:"4–5",notes:"Spring Break lean"},
+      {type:"Social Display",channels:"Seattle Times",assets:"2–3",notes:"Lift from social"},
+      {type:"Cruise Newsfeed Ad",channels:"Cruiseline",assets:"3",notes:"Update monthly"},
+    ]},
+    {name:"Peak",period:"May – Aug",deliverables:[
+      {type:"Display",channels:"Expedia, ST, Cruiseline, StackAdapt",assets:"3–4",notes:"Cruise-specific, retargeting"},
+      {type:"Native Marquee",channels:"Expedia",assets:"2",notes:""},
+      {type:"Audio (:15/:30)",channels:"Spotify",assets:"2",notes:""},
+      {type:"Video (:15/:30)",channels:"MNTN, Silverpush, StackAdapt",assets:"2",notes:""},
+      {type:"Social Video",channels:"Social, Silverpush",assets:"3–4",notes:"Summer travel, first time"},
+      {type:"High Impact Display",channels:"StackAdapt",assets:"1",notes:""},
+      {type:"Print (Strip Ad)",channels:"Seattle Times",assets:"4",notes:""},
+      {type:"Other Social",channels:"Social",assets:"4–5",notes:"Summer travel, first time"},
+      {type:"Social Display",channels:"Seattle Times",assets:"1–2",notes:"Lift from social"},
+      {type:"Cruise Newsfeed Ad",channels:"Cruiseline",assets:"3",notes:"Update monthly"},
+    ]},
+    {name:"Q3",period:"Sept – Oct",deliverables:[
+      {type:"Display",channels:"Expedia, ST, StackAdapt",assets:"3–4",notes:"Fall, Holiday Plans, Locals"},
+      {type:"Native Marquee",channels:"Expedia",assets:"2",notes:""},
+      {type:"Audio (:15/:30)",channels:"Spotify",assets:"2",notes:""},
+      {type:"Video (:15/:30)",channels:"MNTN, Silverpush",assets:"2",notes:""},
+      {type:"Social Video",channels:"Social, Silverpush",assets:"3–4",notes:"Fall, Locals"},
+      {type:"High Impact Display",channels:"StackAdapt",assets:"1",notes:""},
+      {type:"Print (Strip Ad)",channels:"Seattle Times",assets:"2",notes:""},
+      {type:"Other Social",channels:"Social",assets:"4–5",notes:"Fall, Locals"},
+      {type:"Social Display",channels:"Seattle Times",assets:"1–2",notes:"Lift from social"},
+    ]},
+  ]},
+  {id:"pintpie",label:"Pint & a Pie",emoji:"🍺",color:"#F59E0B",tagline:"Take your pregame to 520ft.",flight:"Jan – April + Sept – Oct 2026",isClientDriven:false,phases:[
+    {name:"Spring",period:"Jan – April",deliverables:[
+      {type:"Audio",channels:"LockedOn, Spotify",assets:"2",notes:"Locked On already running"},
+      {type:"Social / Short Form Video",channels:"Meta, TikTok?",assets:"3",notes:"One influencer, one gameday themed HH"},
+      {type:"Other Social",channels:"Meta",assets:"3",notes:"4 different static socials"},
+      {type:"Social Display",channels:"Seattle Times",assets:"1–2",notes:"Pull from social"},
+      {type:"Display",channels:"Seattle Times",assets:"1",notes:"Banner ads"},
+      {type:"Print",channels:"Seattle Times",assets:"1",notes:"Weekend strip"},
+    ]},
+    {name:"Fall",period:"Sept – Dec",deliverables:[
+      {type:"Audio",channels:"Spotify",assets:"2",notes:"One sports, one concert geared"},
+      {type:"Social / Short Form Video",channels:"Meta",assets:"3–4",notes:""},
+      {type:"Other Social",channels:"Meta",assets:"3–4",notes:""},
+      {type:"Display",channels:"Seattle Times",assets:"1",notes:""},
+      {type:"Print",channels:"Seattle Times",assets:"3",notes:"Big concert lineup, Kraken Back, Hockey + Music"},
+    ]},
+  ]},
+  {id:"artsapps",label:"Arts & Apps",emoji:"🎨",color:"#EC4899",tagline:"Ignite your night.",flight:"March – May + Fall 2026",isClientDriven:false,phases:[
+    {name:"Spring",period:"March – May",deliverables:[
+      {type:"Audio",channels:"Spotify",assets:"1",notes:""},
+      {type:"Social / Short Form Video",channels:"Meta, TikTok?, YouTube?",assets:"2–3",notes:""},
+      {type:"Other Social",channels:"Meta",assets:"2–3",notes:""},
+      {type:"Social Display",channels:"Seattle Times",assets:"1–2",notes:"Pull from social"},
+      {type:"Display",channels:"Seattle Times",assets:"1",notes:""},
+      {type:"Ticket Top Pick Takeover",channels:"Seattle Times",assets:"1",notes:""},
+      {type:"Entertainment Takeover",channels:"Seattle Times",assets:"1",notes:""},
+      {type:"Print",channels:"Seattle Times",assets:"1",notes:""},
+    ]},
+    {name:"Fall",period:"Sept – Dec",deliverables:[
+      {type:"Audio",channels:"Spotify",assets:"1",notes:""},
+      {type:"Social / Short Form Video",channels:"Meta, TikTok?, YouTube?",assets:"2–3",notes:""},
+      {type:"Other Social",channels:"Meta",assets:"2–3",notes:""},
+      {type:"Social Display",channels:"Seattle Times",assets:"1–2",notes:"Pull from social"},
+      {type:"Display",channels:"Seattle Times",assets:"1",notes:""},
+    ]},
+  ]},
+  {id:"earlymorning",label:"Early Morning",emoji:"🌅",color:"#F97316",tagline:"",flight:"April – Sept 2026",isClientDriven:false,phases:[
+    {name:"In Market",period:"April – Sept",deliverables:[
+      {type:"Native Marquee",channels:"Expedia",assets:"1",notes:""},
+      {type:"Audio",channels:"Spotify",assets:"1",notes:""},
+      {type:":15 Video",channels:"StackAdapt, MNTN, Silverpush",assets:"1–2",notes:""},
+      {type:"Social / Short Form Video",channels:"Meta, TikTok?, YouTube?",assets:"5–7",notes:"Rotated through months"},
+      {type:"Other Social",channels:"Meta",assets:"4–6",notes:"Rotated through months"},
+      {type:"Social Display",channels:"Seattle Times",assets:"1",notes:"Pull from social"},
+      {type:"Display",channels:"Expedia, StackAdapt, Seattle Times, Cruiseline",assets:"1",notes:""},
+      {type:"Print",channels:"Seattle Times",assets:"2",notes:""},
+      {type:"Newsfeed Ad",channels:"Cruiseline",assets:"1",notes:""},
+      {type:"Roll Call Email",channels:"Cruiseline",assets:"1",notes:""},
+    ]},
+  ]},
+  {id:"sightsbites",label:"Sights Bites Flights",emoji:"✈️",color:"#14B8A6",tagline:"",flight:"April – Sept 2026",isClientDriven:false,phases:[
+    {name:"In Market",period:"April – Sept",deliverables:[
+      {type:"Native Marquee",channels:"Expedia",assets:"1",notes:""},
+      {type:"Audio",channels:"Spotify",assets:"1",notes:""},
+      {type:":15 Video",channels:"StackAdapt, Silverpush",assets:"1",notes:""},
+      {type:"Social / Short Form Video",channels:"Meta, Silverpush",assets:"6–9",notes:"Rotated through months"},
+      {type:"Other Social",channels:"Meta",assets:"6–9",notes:"Rotated through months"},
+      {type:"Social Display",channels:"Seattle Times",assets:"1",notes:"Pull from social"},
+      {type:"Display",channels:"Expedia, StackAdapt, Seattle Times, Cruiseline",assets:"1–2",notes:""},
+      {type:"Print",channels:"Seattle Times",assets:"2",notes:""},
+      {type:"Ticket Takeover",channels:"Seattle Times",assets:"1",notes:""},
+      {type:"Entertainment Takeover",channels:"Seattle Times",assets:"1",notes:""},
+      {type:"Newsfeed Ad",channels:"Cruiseline",assets:"2",notes:""},
+      {type:"Roll Call Emails",channels:"Cruiseline",assets:"4",notes:"Versioned for 120, 80, 45, 14 days out"},
+    ]},
+  ]},
+  {id:"sunset",label:"Sunset Views & Brews",emoji:"🌇",color:"#EF4444",tagline:"",flight:"May – Oct 2026",isClientDriven:false,phases:[
+    {name:"In Market",period:"May – Oct",deliverables:[
+      {type:"Native Marquee",channels:"Expedia",assets:"2",notes:""},
+      {type:"Audio",channels:"Spotify",assets:"1",notes:""},
+      {type:"High Impact Display",channels:"StackAdapt",assets:"1",notes:""},
+      {type:":15 Video",channels:"StackAdapt, Silverpush, MNTN",assets:"1–2",notes:""},
+      {type:"Social / Short Form Video",channels:"Meta, Silverpush",assets:"6–9",notes:"Rotated through months"},
+      {type:"Other Social",channels:"Meta",assets:"6–9",notes:"Rotated through months"},
+      {type:"Social Display",channels:"Seattle Times",assets:"2",notes:"Pull from social"},
+      {type:"Display",channels:"Expedia, StackAdapt, Seattle Times, Cruiseline",assets:"1–2",notes:""},
+      {type:"Print",channels:"Seattle Times",assets:"5",notes:""},
+      {type:"Entertainment Takeover",channels:"Seattle Times",assets:"1",notes:""},
+      {type:"Newsfeed Ad",channels:"Cruiseline",assets:"1",notes:""},
+    ]},
+  ]},
+  {id:"neverthesame",label:"Never the Same",emoji:"🔁",color:"#818CF8",tagline:"",flight:"May – Oct 2026",isClientDriven:false,phases:[
+    {name:"In Market",period:"May – Oct",deliverables:[
+      {type:"High Impact Display",channels:"StackAdapt",assets:"Custom",notes:""},
+      {type:"Branded Content",channels:"Seattle Times",assets:"3",notes:"3 topics/stories — build out with ST"},
+      {type:":15 Video",channels:"MNTN, StackAdapt",assets:"1",notes:""},
+      {type:"Social / Short Form Video",channels:"Meta, Silverpush",assets:"6–8",notes:"Rotated through months"},
+      {type:"Other Social",channels:"Meta",assets:"6–8",notes:"Rotated through months"},
+      {type:"Social Display",channels:"Seattle Times",assets:"2",notes:"Pull from social"},
+      {type:"Display",channels:"Seattle Times",assets:"1–2",notes:""},
+    ]},
+  ]},
+  {id:"fifa",label:"FIFA",emoji:"⚽",color:"#22C55E",tagline:"",flight:"May – July 2026",isClientDriven:false,phases:[
+    {name:"In Market",period:"June – July",deliverables:[
+      {type:"OOH",channels:"Clear Channel / SEA-TAC",assets:"Custom",notes:""},
+      {type:"Audio",channels:"Spotify",assets:"1",notes:""},
+      {type:"Social / Short Form Video",channels:"Meta, Silverpush",assets:"2–3",notes:""},
+      {type:"Other Social",channels:"Meta",assets:"2–3",notes:""},
+      {type:"Social Display",channels:"Seattle Times",assets:"2",notes:"Pull from social"},
+      {type:"Display",channels:"Seattle Times",assets:"1–2",notes:""},
+      {type:"Print",channels:"Seattle Times",assets:"2",notes:""},
+      {type:"Entertainment Takeover",channels:"Seattle Times",assets:"1",notes:""},
+    ]},
+  ]},
+  {id:"loupelounge",label:"Loupe Lounge",emoji:"🍾",color:"#A78BFA",tagline:"",flight:"Feb – April 2026",isClientDriven:true,phases:[{name:"In Market",period:"Feb – April",deliverables:[{type:"Social",channels:"Social",assets:"TBD",notes:""},{type:"Print",channels:"Seattle Times Weekend Print",assets:"TBD",notes:""}]}]},
+  {id:"july4",label:"4th of July",emoji:"🎆",color:"#F87171",tagline:"",flight:"June – July 4 2026",isClientDriven:true,phases:[{name:"In Market",period:"June – July 4",deliverables:[{type:"Social",channels:"Social",assets:"TBD",notes:""},{type:"Print",channels:"Seattle Times Weekend Print",assets:"TBD",notes:""}]}]},
+  {id:"refract",label:"Refract",emoji:"💎",color:"#67E8F9",tagline:"",flight:"Sept – Oct 2026",isClientDriven:true,phases:[{name:"In Market",period:"Sept – Oct",deliverables:[{type:"Social",channels:"Social",assets:"TBD",notes:""},{type:"Print",channels:"Seattle Times Weekend Print",assets:"TBD",notes:""}]}]},
+  {id:"chihulyNights",label:"Chihuly Nights",emoji:"🌿",color:"#34D399",tagline:"",flight:"April – June 2026",isClientDriven:true,phases:[{name:"In Market",period:"April – June",deliverables:[{type:"Social",channels:"Social",assets:"TBD",notes:""},{type:"Ticket Takeover",channels:"Seattle Times",assets:"TBD",notes:""},{type:"Print",channels:"Seattle Times Weekend Print",assets:"TBD",notes:""},{type:"Entertainment Takeover",channels:"Seattle Times",assets:"TBD",notes:""}]}]},
+  {id:"chihulyNightsFall",label:"Chihuly Nights Fall",emoji:"🍂",color:"#FB923C",tagline:"",flight:"Aug – Oct 2026",isClientDriven:true,phases:[{name:"In Market",period:"Aug – Oct",deliverables:[{type:"Social",channels:"Social",assets:"TBD",notes:""},{type:"Print",channels:"Seattle Times Weekend Print",assets:"TBD",notes:""}]}]},
+  {id:"eclipse",label:"Total Eclipse",emoji:"🌑",color:"#94A3B8",tagline:"",flight:"Aug – Sept 2026",isClientDriven:true,phases:[{name:"In Market",period:"Aug – Sept",deliverables:[{type:"Social",channels:"Social",assets:"TBD",notes:""},{type:"Print",channels:"Seattle Times Weekend Print",assets:"TBD",notes:""}]}]},
+  {id:"restweek",label:"Restaurant Week",emoji:"🍽️",color:"#FCD34D",tagline:"",flight:"April 1–30 + Nov 2026",isClientDriven:true,phases:[{name:"In Market",period:"April + Nov",deliverables:[{type:"Social",channels:"Social",assets:"TBD",notes:""},{type:"Print",channels:"Seattle Times Weekend Print",assets:"TBD",notes:""}]}]},
+  {id:"base2space",label:"Base 2 Space",emoji:"🚀",color:"#818CF8",tagline:"",flight:"April – Sept 2026",isClientDriven:true,phases:[{name:"In Market",period:"April – Sept",deliverables:[{type:"Social",channels:"Social",assets:"TBD",notes:""},{type:"Print",channels:"Seattle Times Weekend Print",assets:"TBD",notes:""}]}]},
+];
+
+// ─── STATE ─────────────────────────────────────────────────────────────────
+let S={
+  view:"home", activeId:null,
+  agencyMode: IS_CLIENT_EXPORT ? false : false,
+  clientMode: IS_CLIENT_EXPORT ? true : false,
+  initiatives: JSON.parse(JSON.stringify(INITIATIVES_SRC)),
+  assets:{}, // key -> [{url,type,name,isLink}]
+  lightbox:null,
+  urlModal:null, // {key,idx} for URL paste modal
+  exportModal:false,
+};
+
+// ─── HELPERS ───────────────────────────────────────────────────────────────
+function el(tag,props={}){
+  const e=document.createElement(tag);
+  Object.entries(props).forEach(([k,v])=>{
+    if(k==="style")e.style.cssText=v;
+    else if(k==="html")e.innerHTML=v;
+    else if(k==="text")e.textContent=v;
+    else if(k in e)e[k]=v;
+    else e.setAttribute(k,v);
+  });
+  return e;
+}
+function app(e){document.body.appendChild(e);}
+function clr(){
+  // preserve overlays
+  const overlays=[...document.querySelectorAll(".lb-ov,.url-ov,.exp-ov")];
+  document.body.innerHTML="";
+  overlays.forEach(o=>document.body.appendChild(o));
+}
+function capKey(iid,pi,di){return`${iid}_${pi}_${di}`;}
+function getAssets(iid,pi,di){return S.assets[capKey(iid,pi,di)]||[];}
+function totalDel(i){return i.phases.reduce((a,ph)=>a+ph.deliverables.length,0);}
+function liveCount(i){
+  let c=0;
+  i.phases.forEach((ph,pi)=>ph.deliverables.forEach((_,di)=>{if(getAssets(i.id,pi,di).length)c++;}));
+  return c;
+}
+
+function editSpan(text,style,onSave){
+  const s=el("span",{text,style});
+  if(S.agencyMode){
+    s.contentEditable="true";s.className="editable";
+    s.onblur=()=>{const v=s.textContent.trim();if(v)onSave(v);};
+    s.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();s.blur();}};
+  }
+  return s;
+}
+
+// ─── EXPORT CLIENT HTML ────────────────────────────────────────────────────
+function generateClientHTML(){
+  // Bake current state into a standalone client-only HTML
+  const stateSnapshot={
+    initiatives: S.initiatives,
+    assets: S.assets,
+  };
+  const script=`
+const IS_CLIENT_EXPORT=true;
+const BAKED=${JSON.stringify(stateSnapshot)};
+`;
+  const src=document.documentElement.outerHTML;
+  // Replace the INITIATIVES_SRC block and inject baked state + client flag
+  let out=src
+    .replace('<title>Space Needle + CGG — 2026 Campaign</title>',
+             '<title>Space Needle + CGG — 2026 Campaign · CLIENT</title>')
+    .replace('const IS_CLIENT_EXPORT = location.search.includes(\'client\') || document.title.includes(\'CLIENT\');',
+             'const IS_CLIENT_EXPORT=true;')
+    // Inject baked state right before INITIATIVES_SRC
+    .replace('const INITIATIVES_SRC =',
+             `const _BAKED=${JSON.stringify(stateSnapshot)};const INITIATIVES_SRC =`);
+
+  // Also patch S init to use baked data
+  out=out.replace(
+    "initiatives: JSON.parse(JSON.stringify(INITIATIVES_SRC)),\n  assets:{},",
+    "initiatives: typeof _BAKED!=='undefined'?JSON.parse(JSON.stringify(_BAKED.initiatives)):JSON.parse(JSON.stringify(INITIATIVES_SRC)),\n  assets: typeof _BAKED!=='undefined'?_BAKED.assets:{},"
+  ).replace(
+    "agencyMode: IS_CLIENT_EXPORT ? false : false,\n  clientMode: IS_CLIENT_EXPORT ? true : false,",
+    "agencyMode:false,\n  clientMode:true,"
+  );
+  return out;
+}
+
+function downloadClientHTML(){
+  const html=generateClientHTML();
+  const blob=new Blob([html],{type:'text/html'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  const d=new Date();
+  a.download=`SN-CGG-Campaign-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.html`;
+  a.click();
+}
+
+// ─── HEADER ────────────────────────────────────────────────────────────────
+function renderHeader(showBack){
+  const h=el("div",{style:"background:#0C0C14;border-bottom:1px solid #1A1A2A;padding:12px 22px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:10;gap:10px;flex-wrap:wrap"});
+  const hL=el("div",{style:"display:flex;align-items:center;gap:10px"});
+  if(showBack&&!S.clientMode){
+    const b=el("button",{style:"font-size:11px;padding:5px 12px;border-radius:7px;border:1px solid #1A1A2A;background:#111120;color:#6B7280;cursor:pointer",text:"← Back"});
+    b.onclick=()=>{S.view="home";S.activeId=null;render();};
+    hL.appendChild(b);
+  } else if(showBack&&S.clientMode){
+    const b=el("button",{style:"font-size:11px;padding:5px 12px;border-radius:7px;border:1px solid #1A1A2A;background:#111120;color:#6B7280;cursor:pointer",text:"← All Initiatives"});
+    b.onclick=()=>{S.view="home";S.activeId=null;render();};
+    hL.appendChild(b);
+  }
+  const logo=el("div",{style:"width:32px;height:32px;background:linear-gradient(135deg,#FF6B6B,#4ECDC4);border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:17px",text:"🗼"});
+  const titles=el("div");
+  const t1=el("div",{style:"font-weight:700;font-size:14px",text:"Space Needle + CGG — 2026 Campaign"});
+  const t2=el("div",{style:"font-size:10px;color:#4B5563;margin-top:1px;display:flex;align-items:center;gap:5px"});
+  t2.appendChild(el("span",{className:"live-dot"}));
+  t2.appendChild(el("span",{text:`Live Campaign · PB& ${S.clientMode?"· Client View":""}`}));
+  titles.appendChild(t1);titles.appendChild(t2);
+  hL.appendChild(logo);hL.appendChild(titles);
+
+  const hR=el("div",{style:"display:flex;align-items:center;gap:8px;flex-wrap:wrap"});
+
+  if(!S.clientMode){
+    // Agency mode hint
+    if(S.agencyMode){
+      const hint=el("div",{style:"font-size:9px;color:#374151;padding:4px 8px;background:#111120;border-radius:6px",text:"✏️ Click text to edit · 🔗 Paste URLs for assets"});
+      hR.appendChild(hint);
+    }
+    // Export button
+    const expBtn=el("button",{style:"font-size:11px;padding:6px 13px;border-radius:7px;border:none;font-weight:600;cursor:pointer;background:#0C2240;color:#38BDF8",text:"⬇ Export Client HTML"});
+    expBtn.onclick=()=>{S.exportModal=true;renderExportModal();};
+    hR.appendChild(expBtn);
+    // Agency toggle
+    const agBtn=el("button",{style:`font-size:11px;padding:6px 13px;border-radius:7px;border:none;font-weight:600;cursor:pointer;background:${S.agencyMode?"#1A2A0C":"#111120"};color:${S.agencyMode?"#4ADE80":"#374151"}`,text:S.agencyMode?"⚙ Agency Mode On":"⚙ Agency Mode"});
+    agBtn.onclick=()=>{S.agencyMode=!S.agencyMode;render();};
+    hR.appendChild(agBtn);
+  }
+
+  h.appendChild(hL);h.appendChild(hR);app(h);
+}
+
+// ─── EXPORT MODAL ──────────────────────────────────────────────────────────
+function renderExportModal(){
+  document.querySelectorAll(".exp-ov").forEach(e=>e.remove());
+  if(!S.exportModal)return;
+  const ov=el("div",{className:"overlay exp-ov"});
+  ov.onclick=()=>{S.exportModal=false;ov.remove();};
+  const box=el("div",{className:"modal",style:"max-width:480px"});
+  box.onclick=e=>e.stopPropagation();
+
+  const mh=el("div",{style:"padding:18px 20px;border-bottom:1px solid #1A1A2A;display:flex;justify-content:space-between;align-items:center"});
+  const mhT=el("div",{style:"font-size:14px;font-weight:700",text:"⬇ Export Client HTML"});
+  const closeX=el("button",{style:"background:none;border:none;color:#4B5563;font-size:20px;cursor:pointer",text:"×"});
+  closeX.onclick=()=>{S.exportModal=false;ov.remove();};
+  mh.appendChild(mhT);mh.appendChild(closeX);box.appendChild(mh);
+
+  const mb=el("div",{style:"padding:20px"});
+
+  // Checklist
+  const checks=[
+    {icon:"✅",text:"All initiative labels & text edits baked in"},
+    {icon:"✅",text:"All asset URLs baked in — images/video load from their source"},
+    {icon:"✅",text:"Opens in Client View by default — no agency controls visible"},
+    {icon:"✅",text:"No login needed — send the file or host on GitHub Pages"},
+    {icon:"⚠️",text:"Assets must be publicly accessible URLs (Google Drive, Dropbox, etc.)"},
+  ];
+  checks.forEach(c=>{
+    const row=el("div",{style:"display:flex;gap:10px;margin-bottom:10px;font-size:12px;color:#9CA3AF"});
+    row.appendChild(el("span",{text:c.icon}));row.appendChild(el("span",{text:c.text}));
+    mb.appendChild(row);
+  });
+
+  // GitHub note
+  const note=el("div",{style:"background:#111120;border-radius:8px;padding:12px;margin:14px 0;font-size:11px;color:#6B7280;line-height:1.6"});
+  note.innerHTML="<strong style='color:#9CA3AF'>GitHub Pages workflow:</strong><br>1. Download the file below<br>2. Commit it to your GitHub repo as <code style='color:#38BDF8'>index.html</code> (or any name)<br>3. Enable GitHub Pages in repo Settings → Pages<br>4. Share the GitHub Pages URL with your client";
+  mb.appendChild(note);
+
+  const dlBtn=el("button",{style:"width:100%;padding:12px;background:linear-gradient(135deg,#1E3A5F,#0C2240);border:1px solid #1E3A5F;border-radius:9px;color:#38BDF8;font-size:13px;font-weight:700;cursor:pointer",text:"⬇ Download Client HTML File"});
+  dlBtn.onclick=()=>{downloadClientHTML();S.exportModal=false;ov.remove();};
+  mb.appendChild(dlBtn);
+  box.appendChild(mb);
+  ov.appendChild(box);app(ov);
+}
+
+// ─── URL PASTE MODAL ───────────────────────────────────────────────────────
+function renderURLModal(){
+  document.querySelectorAll(".url-ov").forEach(e=>e.remove());
+  if(!S.urlModal)return;
+  const {key,onAdd}=S.urlModal;
+  const ov=el("div",{className:"overlay url-ov"});
+  ov.onclick=()=>{S.urlModal=null;ov.remove();};
+  const box=el("div",{className:"modal",style:"max-width:480px"});
+  box.onclick=e=>e.stopPropagation();
+
+  const mh=el("div",{style:"padding:16px 20px;border-bottom:1px solid #1A1A2A;display:flex;justify-content:space-between;align-items:center"});
+  mh.appendChild(el("div",{style:"font-size:14px;font-weight:700",text:"🔗 Add Asset URL"}));
+  const cx=el("button",{style:"background:none;border:none;color:#4B5563;font-size:20px;cursor:pointer",text:"×"});
+  cx.onclick=()=>{S.urlModal=null;ov.remove();};
+  mh.appendChild(cx);box.appendChild(mh);
+
+  const mb=el("div",{style:"padding:18px 20px"});
+  const info=el("div",{style:"font-size:11px;color:#6B7280;margin-bottom:14px;line-height:1.6"});
+  info.innerHTML=`Paste a <strong style='color:#9CA3AF'>publicly accessible URL</strong> to an image, video, audio file, or PDF.<br><br>
+<strong style='color:#9CA3AF'>Where to get URLs:</strong><br>
+• <strong>Google Drive:</strong> Right-click file → Share → Anyone with link → Copy link, then change <code style='color:#38BDF8'>/view</code> to <code style='color:#38BDF8'>/preview</code><br>
+• <strong>Dropbox:</strong> Share → Copy link, change <code style='color:#38BDF8'>?dl=0</code> to <code style='color:#38BDF8'>?raw=1</code><br>
+• <strong>Direct URL:</strong> Any public image/video URL works`;
+  mb.appendChild(info);
+
+  const urlInput=el("input",{type:"url",placeholder:"https://drive.google.com/...",style:"width:100%;padding:10px 12px;background:#111120;border:1px solid #2D2D4A;border-radius:8px;color:#fff;font-size:12px;outline:none;margin-bottom:8px"});
+  const nameInput=el("input",{type:"text",placeholder:"Asset label (e.g. 300x250 Banner — Spring)",style:"width:100%;padding:10px 12px;background:#111120;border:1px solid #2D2D4A;border-radius:8px;color:#fff;font-size:12px;outline:none;margin-bottom:14px"});
+  mb.appendChild(urlInput);mb.appendChild(nameInput);
+
+  // Type selector
+  const typeRow=el("div",{style:"display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap"});
+  let selType="image";
+  ["image","video","audio","pdf"].forEach(t=>{
+    const b=el("button",{style:`font-size:10px;padding:5px 12px;border-radius:20px;border:none;cursor:pointer;font-weight:600;background:${t==="image"?"#6C3FC5":"#1A1A2A"};color:${t==="image"?"#fff":"#6B7280"}`,text:{image:"🖼 Image",video:"🎬 Video",audio:"🎵 Audio",pdf:"📄 PDF"}[t]});
+    b.onclick=()=>{
+      selType=t;
+      typeRow.querySelectorAll("button").forEach(x=>{x.style.background="#1A1A2A";x.style.color="#6B7280";});
+      b.style.background="#6C3FC5";b.style.color="#fff";
+    };
+    typeRow.appendChild(b);
+  });
+  mb.appendChild(typeRow);
+
+  const addBtn=el("button",{style:"width:100%;padding:10px;background:#6C3FC5;border:none;border-radius:8px;color:#fff;font-size:12px;font-weight:700;cursor:pointer",text:"Add Asset"});
+  addBtn.onclick=()=>{
+    const url=urlInput.value.trim();
+    const name=nameInput.value.trim()||url.split("/").pop()||"Asset";
+    if(!url)return;
+    // Convert Google Drive view links to direct
+    let finalUrl=url;
+    if(url.includes("drive.google.com/file/d/")){
+      const id=url.match(/\/d\/([^/]+)/)?.[1];
+      if(id)finalUrl=`https://drive.google.com/uc?export=view&id=${id}`;
+    }
+    if(url.includes("dropbox.com"))finalUrl=url.replace("?dl=0","?raw=1");
+    const typeMap={image:"image/",video:"video/",audio:"audio/",pdf:"application/pdf"};
+    if(!S.assets[key])S.assets[key]=[];
+    S.assets[key].push({url:finalUrl,type:typeMap[selType]+(selType==="pdf"?"pdf":selType),name,isLink:true});
+    S.urlModal=null;ov.remove();render();
+  };
+  mb.appendChild(addBtn);
+  box.appendChild(mb);
+  ov.appendChild(box);app(ov);
+}
+
+// ─── LIGHTBOX ──────────────────────────────────────────────────────────────
+function renderLightbox(){
+  document.querySelectorAll(".lb-ov").forEach(e=>e.remove());
+  if(!S.lightbox)return;
+  const{files,idx:startIdx}=S.lightbox;
+  let cur=startIdx;
+  const ov=el("div",{className:"overlay lb-ov"});
+  ov.onclick=()=>{S.lightbox=null;ov.remove();};
+  const box=el("div",{style:"max-width:860px;width:100%;position:relative;cursor:default"});
+  box.onclick=e=>e.stopPropagation();
+
+  function show(i){
+    box.innerHTML="";
+    const f=files[i];
+    const t=f.type||"";
+    if(t.startsWith("image")){
+      const img=el("img",{style:"width:100%;border-radius:12px;display:block;max-height:80vh;object-fit:contain"});
+      img.src=f.url;box.appendChild(img);
+    } else if(t.startsWith("video")){
+      const vid=el("video",{style:"width:100%;border-radius:12px",controls:true});vid.src=f.url;box.appendChild(vid);
+    } else if(t.startsWith("audio")){
+      const aw=el("div",{style:"background:#0E0E18;border-radius:12px;padding:40px;text-align:center"});
+      aw.innerHTML=`<div style="font-size:52px;margin-bottom:12px">🎵</div><div style="color:#9CA3AF;margin-bottom:16px">${f.name}</div>`;
+      const au=el("audio",{controls:true,style:"width:100%"});au.src=f.url;aw.appendChild(au);box.appendChild(aw);
+    } else {
+      const fd=el("div",{style:"background:#0E0E18;border-radius:12px;padding:40px;text-align:center;color:#9CA3AF"});
+      fd.innerHTML=`<div style="font-size:48px">📄</div><div style="margin-top:10px;font-size:13px">${f.name}</div><a href="${f.url}" target="_blank" style="display:block;margin-top:10px;font-size:12px;color:#38BDF8">Open file ↗</a>`;
+      box.appendChild(fd);
+    }
+    if(files.length>1){
+      const pB=el("button",{style:"position:absolute;left:-44px;top:50%;transform:translateY(-50%);background:rgba(255,255,255,.1);border:none;color:#fff;border-radius:50%;width:36px;height:36px;font-size:20px;cursor:pointer",text:"‹"});
+      pB.onclick=()=>{cur=(cur-1+files.length)%files.length;show(cur);};
+      const nB=el("button",{style:"position:absolute;right:-44px;top:50%;transform:translateY(-50%);background:rgba(255,255,255,.1);border:none;color:#fff;border-radius:50%;width:36px;height:36px;font-size:20px;cursor:pointer",text:"›"});
+      nB.onclick=()=>{cur=(cur+1)%files.length;show(cur);};
+      const ctr=el("div",{style:"text-align:center;margin-top:10px;font-size:11px;color:#4B5563",text:`${cur+1} of ${files.length}`});
+      box.appendChild(pB);box.appendChild(nB);box.appendChild(ctr);
+    }
+    // Name label
+    const nl=el("div",{style:"text-align:center;margin-top:8px;font-size:11px;color:#374151",text:f.name});
+    box.appendChild(nl);
+  }
+  show(cur);
+  ov.appendChild(box);app(ov);
+}
+
+// ─── HOME ──────────────────────────────────────────────────────────────────
+function renderHome(){
+  const wrap=el("div",{style:"padding:26px 22px;max-width:1140px;margin:0 auto",className:"fade"});
+  const hero=el("div",{style:"margin-bottom:22px"});
+  hero.appendChild(el("div",{style:"font-size:25px;font-weight:800;letter-spacing:-0.02em;margin-bottom:5px",text:"Your 2026 Plan — Live & In Market"}));
+  hero.appendChild(el("div",{style:"font-size:13px;color:#6B7280",text:"Click any initiative to see placements, channels, and live assets."}));
+  wrap.appendChild(hero);
+
+  const allLive=Object.values(S.assets).filter(v=>v&&v.length).length;
+  const totalD=S.initiatives.reduce((a,i)=>a+totalDel(i),0);
+  const stats=el("div",{style:"display:flex;gap:10px;margin-bottom:26px;flex-wrap:wrap"});
+  [{label:"Initiatives",val:S.initiatives.length,c:"#818CF8"},{label:"Deliverables",val:totalD,c:"#38BDF8"},{label:"Assets Live",val:allLive,c:"#4ADE80"}].forEach(s=>{
+    const card=el("div",{style:"background:#0E0E18;border:1px solid #1A1A2A;border-radius:10px;padding:12px 16px;min-width:100px"});
+    card.appendChild(el("div",{style:`font-size:24px;font-weight:800;color:${s.c}`,text:String(s.val)}));
+    card.appendChild(el("div",{style:"font-size:10px;color:#4B5563;margin-top:2px;text-transform:uppercase;letter-spacing:.06em",text:s.label}));
+    stats.appendChild(card);
+  });
+  wrap.appendChild(stats);
+
+  wrap.appendChild(el("div",{style:"font-size:10px;color:#4B5563;font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin-bottom:10px",text:"PB& Initiatives"}));
+  const g1=el("div",{style:"display:grid;grid-template-columns:repeat(auto-fill,minmax(265px,1fr));gap:11px;margin-bottom:24px"});
+  S.initiatives.filter(i=>!i.isClientDriven).forEach(i=>g1.appendChild(makeCard(i)));
+  wrap.appendChild(g1);
+
+  wrap.appendChild(el("div",{style:"font-size:10px;color:#4B5563;font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin-bottom:10px",text:"Client-Driven Initiatives"}));
+  const g2=el("div",{style:"display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px"});
+  S.initiatives.filter(i=>i.isClientDriven).forEach(i=>g2.appendChild(makeCard(i,true)));
+  wrap.appendChild(g2);
+  app(wrap);
+}
+
+function makeCard(i,small=false){
+  const cap=liveCount(i),tot=totalDel(i),pct=tot?Math.round((cap/tot)*100):0;
+  const card=el("div",{style:"background:#0E0E18;border:1px solid #1A1A2A;border-radius:12px;overflow:hidden;cursor:pointer"});
+  card.onmouseover=()=>card.style.borderColor=i.color+"55";
+  card.onmouseout=()=>card.style.borderColor="#1A1A2A";
+  card.appendChild(el("div",{style:`height:3px;background:linear-gradient(90deg,${i.color},${i.color}33)`}));
+  const inner=el("div",{style:`padding:${small?"11px":"15px"}`});
+  const top=el("div",{style:"display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:8px"});
+  const tL=el("div",{style:"display:flex;align-items:center;gap:8px"});
+  const sz=small?"29":"35";
+  tL.appendChild(el("div",{style:`width:${sz}px;height:${sz}px;border-radius:8px;background:${i.color}18;display:flex;align-items:center;justify-content:center;font-size:${small?"14":"17"}px`,text:i.emoji}));
+  const info=el("div");
+  info.appendChild(el("div",{style:`font-weight:700;font-size:${small?"11":"13"}px`,text:i.label}));
+  if(i.tagline)info.appendChild(el("div",{style:`font-size:9px;color:${i.color};margin-top:1px`,text:i.tagline}));
+  tL.appendChild(info);
+  top.appendChild(tL);
+  top.appendChild(el("div",{style:`font-size:9px;padding:2px 7px;border-radius:10px;background:${i.color}15;color:${i.color};font-weight:600;white-space:nowrap`,text:i.flight.replace(" 2026","")}));
+  inner.appendChild(top);
+  if(!small){
+    const channels=new Set();
+    i.phases.forEach(ph=>ph.deliverables.forEach(d=>d.channels.split(",").forEach(c=>channels.add(c.trim().split(" ")[0]))));
+    const chRow=el("div",{style:"display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px"});
+    [...channels].slice(0,6).forEach(ch=>chRow.appendChild(el("div",{style:"font-size:9px;padding:2px 6px;border-radius:6px;background:#14142A;color:#6B7280",text:ch})));
+    inner.appendChild(chRow);
+  }
+  const prog=el("div",{style:"display:flex;align-items:center;gap:7px"});
+  const track=el("div",{style:"flex:1;height:3px;background:#1A1A2A;border-radius:2px;overflow:hidden"});
+  track.appendChild(el("div",{style:`height:100%;width:${pct}%;background:${i.color}`}));
+  prog.appendChild(track);prog.appendChild(el("div",{style:"font-size:9px;color:#374151",text:`${cap}/${tot} live`}));
+  inner.appendChild(prog);card.appendChild(inner);
+  card.onclick=()=>{S.view="initiative";S.activeId=i.id;render();};
+  return card;
+}
+
+// ─── INITIATIVE DETAIL ─────────────────────────────────────────────────────
+function renderInitiative(){
+  const i=S.initiatives.find(x=>x.id===S.activeId);
+  const wrap=el("div",{style:"padding:22px;max-width:1000px;margin:0 auto",className:"fade"});
+
+  const hero=el("div",{style:`background:#0E0E18;border-radius:14px;border:1px solid ${i.color}22;padding:18px 22px;margin-bottom:18px`});
+  const ht=el("div",{style:"display:flex;align-items:center;gap:10px;margin-bottom:5px;flex-wrap:wrap"});
+  ht.appendChild(el("span",{style:"font-size:22px",text:i.emoji}));
+  ht.appendChild(editSpan(i.label,`font-size:20px;font-weight:800;color:${i.color}`,v=>{i.label=v;}));
+  if(i.isClientDriven)ht.appendChild(el("div",{style:"font-size:10px;padding:2px 8px;border-radius:10px;background:#1A1A2A;color:#6B7280",text:"Client Driven"}));
+  hero.appendChild(ht);
+  if(i.tagline||S.agencyMode){
+    const tgRow=el("div",{style:"margin-bottom:5px"});
+    tgRow.appendChild(editSpan(i.tagline||(S.agencyMode?"Add tagline...":""),`font-size:12px;font-style:italic;color:${i.tagline?"#9CA3AF":"#374151"}`,v=>{i.tagline=v;}));
+    hero.appendChild(tgRow);
+  }
+  const fr=el("div",{style:"font-size:11px;color:#4B5563;display:flex;align-items:center;gap:4px;margin-bottom:10px"});
+  fr.appendChild(el("span",{text:"✦ Flight: "}));
+  fr.appendChild(editSpan(i.flight,"color:#6B7280",v=>{i.flight=v;}));
+  hero.appendChild(fr);
+  const phRow=el("div",{style:"display:flex;gap:7px;flex-wrap:wrap"});
+  i.phases.forEach((ph,pi)=>{
+    const cap=ph.deliverables.filter((_,di)=>getAssets(i.id,pi,di).length).length;
+    phRow.appendChild(el("div",{style:`font-size:10px;padding:3px 10px;border-radius:20px;background:${i.color}15;color:${i.color};font-weight:600`,text:`${ph.name} · ${ph.period} · ${cap}/${ph.deliverables.length} live`}));
+  });
+  hero.appendChild(phRow);
+  wrap.appendChild(hero);
+
+  i.phases.forEach((ph,pi)=>{
+    const sec=el("div",{style:"margin-bottom:22px"});
+    const phHdr=el("div",{style:"display:flex;align-items:center;gap:9px;margin-bottom:12px"});
+    phHdr.appendChild(el("div",{style:`width:3px;height:15px;background:${i.color};border-radius:2px`}));
+    phHdr.appendChild(editSpan(ph.name,"font-weight:700;font-size:14px",v=>{ph.name=v;}));
+    phHdr.appendChild(el("span",{style:"color:#374151;font-size:13px",text:" — "}));
+    phHdr.appendChild(editSpan(ph.period,"font-size:13px;color:#6B7280",v=>{ph.period=v;}));
+    sec.appendChild(phHdr);
+    const grid=el("div",{style:"display:grid;grid-template-columns:repeat(auto-fill,minmax(255px,1fr));gap:10px"});
+    ph.deliverables.forEach((d,di)=>grid.appendChild(makeDelivCard(i,pi,di,d)));
+    sec.appendChild(grid);
+    if(S.agencyMode){
+      const addB=el("button",{style:"font-size:11px;padding:7px 14px;border-radius:8px;border:1px dashed #2D2D4A;background:#0E0E18;color:#4B5563;cursor:pointer;margin-top:8px",text:"+ Add Deliverable"});
+      addB.onclick=()=>{ph.deliverables.push({type:"New Deliverable",channels:"",assets:"TBD",notes:""});render();};
+      sec.appendChild(addB);
+    }
+    wrap.appendChild(sec);
+  });
+  if(S.agencyMode){
+    const addPhB=el("button",{style:"font-size:11px;padding:8px 16px;border-radius:8px;border:1px dashed #2D2D4A;background:#0E0E18;color:#4B5563;cursor:pointer",text:"+ Add Phase"});
+    addPhB.onclick=()=>{i.phases.push({name:"New Phase",period:"TBD",deliverables:[{type:"New Deliverable",channels:"",assets:"TBD",notes:""}]});render();};
+    wrap.appendChild(addPhB);
+  }
+  app(wrap);
+}
+
+function makeDelivCard(i,pi,di,d){
+  const key=capKey(i.id,pi,di);
+  const caps=getAssets(i.id,pi,di);
+  const hasCaps=caps.length>0;
+  const card=el("div",{style:`background:#0E0E18;border:1px solid ${hasCaps?"#16A34A33":"#1A1A2A"};border-radius:10px;overflow:hidden`});
+
+  // Preview
+  let cIdx=0;
+  const prevWrap=el("div",{style:"height:138px;background:#111120;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center"});
+
+  function drawPrev(){
+    prevWrap.innerHTML="";
+    if(!hasCaps){
+      const ph=el("div",{style:"text-align:center;color:#2D2D3A"});
+      ph.innerHTML=`<div style="font-size:22px;margin-bottom:5px">📸</div><div style="font-size:10px;color:#374151">${S.agencyMode?"Add asset URL below":"Coming soon"}</div>`;
+      prevWrap.appendChild(ph);return;
+    }
+    const cur=caps[cIdx];const t=cur.type||"";
+    if(t.startsWith("image")){
+      const img=el("img",{style:"width:100%;height:100%;object-fit:contain;cursor:pointer"});
+      img.src=cur.url;
+      img.onerror=()=>{img.style.display="none";const e=el("div",{style:"text-align:center;color:#4B5563;font-size:10px;padding:10px"});e.text="⚠ Image failed to load";prevWrap.appendChild(e);};
+      img.onclick=()=>{S.lightbox={files:caps,idx:cIdx};renderLightbox();};
+      prevWrap.appendChild(img);
+    } else if(t.startsWith("video")){
+      const vid=el("video",{style:"width:100%;height:100%;object-fit:contain",controls:true});vid.src=cur.url;prevWrap.appendChild(vid);
+    } else if(t.startsWith("audio")){
+      const aw=el("div",{style:"padding:10px;width:100%;text-align:center"});
+      aw.innerHTML=`<div style="font-size:11px;color:#9CA3AF;margin-bottom:6px">🎵 ${cur.name}</div>`;
+      const au=el("audio",{controls:true,style:"width:100%"});au.src=cur.url;aw.appendChild(au);prevWrap.appendChild(aw);
+    } else {
+      const fd=el("div",{style:"text-align:center;color:#9CA3AF;padding:8px"});
+      fd.innerHTML=`<div style="font-size:24px">📄</div><div style="font-size:9px;margin-top:4px;word-break:break-all">${cur.name}</div><a href="${cur.url}" target="_blank" style="font-size:9px;color:#38BDF8;display:block;margin-top:4px">Open ↗</a>`;
+      prevWrap.appendChild(fd);
+    }
+    if(caps.length>1){
+      const pB=el("button",{style:"position:absolute;left:4px;top:50%;transform:translateY(-50%);background:rgba(0,0,0,.6);border:none;color:#fff;border-radius:50%;width:22px;height:22px;font-size:13px;cursor:pointer",text:"‹"});
+      pB.onclick=e=>{e.stopPropagation();cIdx=(cIdx-1+caps.length)%caps.length;drawPrev();};
+      const nB=el("button",{style:"position:absolute;right:4px;top:50%;transform:translateY(-50%);background:rgba(0,0,0,.6);border:none;color:#fff;border-radius:50%;width:22px;height:22px;font-size:13px;cursor:pointer",text:"›"});
+      nB.onclick=e=>{e.stopPropagation();cIdx=(cIdx+1)%caps.length;drawPrev();};
+      prevWrap.appendChild(pB);prevWrap.appendChild(nB);
+      const ctr=el("div",{style:"position:absolute;bottom:5px;right:7px;font-size:9px;background:rgba(0,0,0,.6);padding:1px 5px;border-radius:8px;color:#9CA3AF",text:`${cIdx+1}/${caps.length}`});
+      prevWrap.appendChild(ctr);
+    }
+    if(hasCaps){
+      const lb=el("div",{style:"position:absolute;bottom:5px;left:6px;display:flex;align-items:center;gap:4px;background:rgba(0,0,0,.7);border-radius:20px;padding:2px 7px"});
+      lb.appendChild(el("span",{className:"live-dot"}));lb.appendChild(el("span",{style:"font-size:9px;font-weight:600;color:#4ADE80",text:"LIVE"}));
+      prevWrap.appendChild(lb);
+    }
+  }
+  drawPrev();card.appendChild(prevWrap);
+
+  // Body
+  const body=el("div",{style:"padding:9px 10px"});
+  const tRow=el("div",{style:"display:flex;align-items:flex-start;justify-content:space-between;gap:5px;margin-bottom:2px"});
+  tRow.appendChild(editSpan(d.type,"font-weight:600;font-size:12px;flex:1",v=>{d.type=v;}));
+  const ab=el("div",{style:`font-size:9px;padding:2px 6px;border-radius:6px;background:${i.color}15;color:${i.color};white-space:nowrap;flex-shrink:0`});
+  ab.appendChild(editSpan(d.assets,"",v=>{d.assets=v;}));
+  ab.appendChild(el("span",{style:"font-size:9px",text:" assets"}));
+  tRow.appendChild(ab);body.appendChild(tRow);
+  const chRow=el("div",{style:"font-size:10px;color:#4B5563;margin-bottom:2px"});
+  chRow.appendChild(editSpan(d.channels||"—","",v=>{d.channels=v;}));
+  body.appendChild(chRow);
+  if(d.notes||S.agencyMode){
+    const nRow=el("div",{style:"font-size:9px;color:#374151;font-style:italic;margin-bottom:5px"});
+    nRow.appendChild(editSpan(d.notes||(S.agencyMode?"Add note...":""),"",v=>{d.notes=v;}));
+    body.appendChild(nRow);
+  }
+
+  // Agency asset management
+  if(S.agencyMode){
+    const div=el("div",{style:"margin-top:6px;padding-top:7px;border-top:1px solid #1A1A2A"});
+    const lbl=el("div",{style:"font-size:9px;color:#2D2D4A;font-weight:700;letter-spacing:.07em;text-transform:uppercase;margin-bottom:5px",text:"Agency Assets"});
+    div.appendChild(lbl);
+
+    // Thumbnail strip
+    if(caps.length){
+      const strip=el("div",{style:"display:flex;gap:5px;flex-wrap:wrap;margin-bottom:6px"});
+      caps.forEach((cap,ci)=>{
+        const t=el("div",{className:"thumb",title:cap.name});
+        const type=cap.type||"";
+        if(type.startsWith("image")){const img=el("img");img.src=cap.url;t.appendChild(img);}
+        else if(type.startsWith("video"))t.textContent="🎬";
+        else if(type.startsWith("audio"))t.textContent="🎵";
+        else t.textContent="📄";
+        // Remove button
+        const rm=el("div",{style:"position:absolute;top:-3px;right:-3px;width:14px;height:14px;border-radius:50%;background:#DC2626;font-size:9px;display:flex;align-items:center;justify-content:center;cursor:pointer",text:"×"});
+        rm.onclick=e=>{e.stopPropagation();S.assets[key].splice(ci,1);if(!S.assets[key].length)delete S.assets[key];render();};
+        t.style.position="relative";t.appendChild(rm);
+        t.onclick=()=>{cIdx=ci;drawPrev();};
+        strip.appendChild(t);
+      });
+      div.appendChild(strip);
+    }
+
+    // Add URL button
+    const addUrlBtn=el("button",{style:"font-size:10px;padding:6px 0;width:100%;border-radius:7px;border:1px dashed #2D2D4A;background:#14142A;color:#6B7280;cursor:pointer",text:"🔗 Add Asset URL"});
+    addUrlBtn.onclick=()=>{S.urlModal={key};renderURLModal();};
+    div.appendChild(addUrlBtn);
+    body.appendChild(div);
+  }
+
+  card.appendChild(body);
+  return card;
+}
+
+// ─── MAIN ──────────────────────────────────────────────────────────────────
+function render(){
+  clr();
+  if(S.view==="home"){renderHeader(false);renderHome();}
+  else{renderHeader(true);renderInitiative();}
+}
+render();
+</script>
+</body>
+</html>
